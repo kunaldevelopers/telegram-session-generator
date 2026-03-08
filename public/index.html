@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram QR Session Saver</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="glass-card">
+            <h1>Telegram Login</h1>
+            <p id="status">Click the button below to generate QR code and scan with your Telegram app.</p>
+            
+            <div id="qr-container" class="qr-hidden">
+                <img id="qr-image" src="" alt="Telegram QR Code">
+                <div class="loader-ring"></div>
+            </div>
+
+            <button id="start-btn">Generate QR Code</button>
+            <div id="result" class="hidden"></div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        const startBtn = document.getElementById('start-btn');
+        const qrContainer = document.getElementById('qr-container');
+        const qrImage = document.getElementById('qr-image');
+        const statusText = document.getElementById('status');
+        const resultDiv = document.getElementById('result');
+
+        startBtn.addEventListener('click', () => {
+            startBtn.disabled = true;
+            startBtn.textContent = 'Generating...';
+            statusText.textContent = 'Requesting QR code from Telegram...';
+            socket.emit('start-login');
+        });
+
+        socket.on('qr', (data) => {
+            qrImage.src = data;
+            qrContainer.classList.remove('qr-hidden');
+            startBtn.classList.add('hidden');
+            statusText.textContent = 'Scan this QR code with your Telegram app (Settings > Devices > Link Desktop Device)';
+        });
+
+        socket.on('success', (msg) => {
+            qrContainer.classList.add('qr-hidden');
+            statusText.textContent = 'Login Successful!';
+            resultDiv.textContent = msg;
+            resultDiv.classList.remove('hidden');
+            resultDiv.classList.add('success-msg');
+        });
+
+        socket.on('error', (err) => {
+            statusText.textContent = 'Error occurred';
+            resultDiv.textContent = err;
+            resultDiv.classList.remove('hidden');
+            resultDiv.classList.add('error-msg');
+            startBtn.disabled = false;
+            startBtn.textContent = 'Retry';
+        });
+    </script>
+</body>
+</html>
